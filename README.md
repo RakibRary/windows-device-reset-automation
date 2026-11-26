@@ -1,4 +1,5 @@
 # BreakFix Toolkit
+
 <img width="974" height="701" alt="image" src="https://github.com/user-attachments/assets/a2de3ac2-3127-4947-b4a1-860d76ff2304" />
 
 A portable, **drop-and-run** pre-wipe checker for Windows technicians. You remote
