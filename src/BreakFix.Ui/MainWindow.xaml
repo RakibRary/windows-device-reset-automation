@@ -1,0 +1,739 @@
+<Window x:Class="BreakFix.Ui.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:BreakFix.Ui"
+        Title="PC Deployment Toolkit" Icon="Assets/app.ico" Height="700" Width="980"
+        MinHeight="560" MinWidth="820"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" ResizeMode="CanResizeWithGrip"
+        Background="{StaticResource Bg}"
+        FontFamily="Consolas, Cascadia Mono, Courier New"
+        TextOptions.TextFormattingMode="Display">
+
+    <Grid>
+        <!-- ===== Main content ===== -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header / title bar -->
+            <Border Grid.Row="0" Background="{StaticResource Bar}"
+                    MouseLeftButtonDown="Header_MouseLeftButtonDown" Padding="16,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{x:Static ui:RetroIcons.Alien}" Fill="{StaticResource IcoGreen}"
+                              Width="20" Height="20" Stretch="Uniform" Margin="0,0,10,0"
+                              VerticalAlignment="Center" RenderOptions.EdgeMode="Aliased"/>
+                        <TextBlock Text="PC DEPLOYMENT TOOLKIT" FontSize="16" FontWeight="Bold"
+                                   Foreground="{StaticResource FgBright}"/>
+                        <TextBlock Text="  v1.1" FontSize="16" Foreground="{StaticResource FgDim}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="_" Style="{StaticResource WinBtn}" Click="Min_Click"/>
+                        <Button Content="[ ]" Style="{StaticResource WinBtn}" Click="Max_Click"/>
+                        <Button Content="X" Style="{StaticResource WinBtn}" Click="Close_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Boot / progress -->
+            <StackPanel Grid.Row="1" Margin="16,14,16,6">
+                <TextBlock x:Name="BootText" Text="Initializing PC Deployment Toolkit..."/>
+
+                <!-- Segmented progress bar: [ ▮▮▮▮▯▯ ] 42% -->
+                <Grid Margin="0,7,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="[" FontSize="16" FontWeight="Bold"
+                               Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                    <UniformGrid x:Name="SegmentHost" Grid.Column="1" Rows="1" Height="15"
+                                 Margin="7,0" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="]" FontSize="16" FontWeight="Bold"
+                               Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="PercentText" Grid.Column="3" Text="0%" Width="44"
+                               TextAlignment="Right" Margin="10,0,0,0" FontWeight="Bold"
+                               Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                </Grid>
+
+                <TextBlock x:Name="BootSub" FontSize="12" Foreground="{StaticResource FgDim}"
+                           Text="&gt; standby" Margin="0,6,0,0"/>
+
+                <!-- READY TO WIPE go/no-go banner -->
+                <Border x:Name="ReadyBar" Margin="0,12,0,0" Padding="16,11"
+                        Background="{StaticResource Panel}"
+                        BorderBrush="{StaticResource FgDim}" BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Path Grid.Column="0" x:Name="ReadyShield"
+                              Data="{x:Static ui:RetroIcons.Shield}" Fill="{StaticResource FgDim}"
+                              Width="30" Height="30" Stretch="Uniform" Margin="2,0,15,0"
+                              VerticalAlignment="Center" RenderOptions.EdgeMode="Aliased"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="ReadyTitle" Text="AWAITING SCAN" FontSize="16"
+                                       FontWeight="Bold" Foreground="{StaticResource FgDim}"/>
+                            <TextBlock x:Name="ReadySub" Text="run a scan to check wipe readiness"
+                                       FontSize="12" Foreground="{StaticResource FgDim}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Border Grid.Column="2" x:Name="DataBadge" BorderThickness="1"
+                                BorderBrush="{StaticResource FgDim}" Padding="13,7"
+                                VerticalAlignment="Center">
+                            <TextBlock x:Name="DataBadgeText" Text="DATA: --" FontWeight="Bold"
+                                       Foreground="{StaticResource FgDim}"/>
+                        </Border>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Content: swaps between the scan view and the backup / fix-tasks view -->
+            <Grid Grid.Row="2" Margin="16,8">
+
+                <!-- ============ SCAN VIEW ============ -->
+                <Grid x:Name="ScanView">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="270"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Modules -->
+                    <Border Grid.Column="0" Background="{StaticResource Panel}"
+                            BorderBrush="{StaticResource FgDim}" BorderThickness="1">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="// MODULES  (click a row for details)"
+                                       Foreground="{StaticResource FgDim}" Margin="14,12,10,6"
+                                       TextWrapping="Wrap"/>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="ModuleList" Margin="10,0,10,10">
+                                    <ItemsControl.GroupStyle>
+                                        <GroupStyle>
+                                            <GroupStyle.HeaderTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" Margin="2,12,0,5">
+                                                        <Path Data="{x:Static ui:RetroIcons.Monitor}"
+                                                              Fill="{StaticResource Accent}" Width="13" Height="13"
+                                                              Stretch="Uniform" Margin="0,0,7,0"
+                                                              VerticalAlignment="Center"
+                                                              RenderOptions.EdgeMode="Aliased"/>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="Bold"
+                                                                   FontSize="12" Foreground="{StaticResource Accent}"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </GroupStyle.HeaderTemplate>
+                                        </GroupStyle>
+                                    </ItemsControl.GroupStyle>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource ModuleButton}" Click="Module_Click"
+                                                    Background="{Binding RowBrush}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="40"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Path Grid.Column="0" Data="{Binding Icon}"
+                                                          Fill="{Binding StatusBrush}"
+                                                          Width="17" Height="17" Stretch="Uniform"
+                                                          Margin="2,0,11,0" VerticalAlignment="Center"
+                                                          RenderOptions.EdgeMode="Aliased"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Glyph}"
+                                                               Foreground="{Binding StatusBrush}"
+                                                               FontWeight="Bold" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Name}"
+                                                               VerticalAlignment="Center"/>
+                                                    <!-- Round pass/fail badge (appears after scan) -->
+                                                    <Grid Grid.Column="3" Width="16" Height="16"
+                                                          Visibility="{Binding BadgeVisibility}">
+                                                        <Ellipse Fill="{Binding BadgeBrush}"/>
+                                                        <TextBlock Text="{Binding BadgeGlyph}"
+                                                                   Foreground="#0C0C0C"
+                                                                   FontSize="10" FontWeight="Bold"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Output -->
+                    <Border Grid.Column="2" Background="{StaticResource Panel}"
+                            BorderBrush="{StaticResource FgDim}" BorderThickness="1">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="// OUTPUT"
+                                       Foreground="{StaticResource FgDim}" Margin="14,12,0,6"/>
+                            <ScrollViewer x:Name="OutputScroll" VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled" Margin="12,0,8,12">
+                                <ItemsControl x:Name="OutputList"
+                                              ItemTemplate="{StaticResource OutputCardTemplate}"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ============ BACKUP / FIX-TASKS VIEW ============ -->
+                <Grid x:Name="BackupView" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="320"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Task tiles -->
+                    <Border Grid.Column="0" Background="{StaticResource Panel}"
+                            BorderBrush="{StaticResource FgDim}" BorderThickness="1">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top"
+                                       Text="// BACKUP &amp; FIX TASKS  (return to results with [ RUN SCAN ])"
+                                       Foreground="{StaticResource FgDim}" Margin="14,12,10,6"
+                                       TextWrapping="Wrap"/>
+                            <Button DockPanel.Dock="Top" Style="{StaticResource RetroButton}"
+                                    Click="TaskAutoRun_Click" Margin="8,2,8,8" Padding="14,10">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{x:Static ui:RetroIcons.Play}" Fill="{StaticResource Accent}"
+                                          Width="15" Height="15" Stretch="Uniform" Margin="0,0,11,0"
+                                          VerticalAlignment="Center" RenderOptions.EdgeMode="Aliased"/>
+                                    <TextBlock Text="AUTO RUN ALL BACKUPS" FontWeight="Bold"
+                                               VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground,
+                                                   RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                </StackPanel>
+                            </Button>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <UniformGrid Columns="2" Margin="8,4,8,10">
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskDecryptBitLocker_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Lock}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoGold}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="DECRYPT BITLOCKER" FontWeight="Bold"/>
+                                                <TextBlock Text="Open BitLocker manager to turn off drive encryption"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskBitLockerKey_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Shield}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoGold}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="BACK UP BITLOCKER KEY" FontWeight="Bold"
+                                                           TextWrapping="Wrap"/>
+                                                <TextBlock Text="Push the recovery key to Entra ID / AD and keep a copy in the encrypted vault (admin)"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskOneDriveLogin_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Cloud}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoBlue}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="LOG IN TO ONEDRIVE" FontWeight="Bold"/>
+                                                <TextBlock Text="Start OneDrive and sign the user in for folder backup"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskCreateBackupFolder_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Folder}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoYellow}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="CREATE BACKUP FOLDER" FontWeight="Bold"/>
+                                                <TextBlock Text="Add a 'Computer Backup' folder on the Desktop"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskExportBrowsers_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Star}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoPink}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="EXPORT PASSWORDS &amp; BOOKMARKS" FontWeight="Bold"
+                                                           TextWrapping="Wrap"/>
+                                                <TextBlock Text="Save bookmarks + open each browser's password Export (Windows Hello) to a CSV"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskExportJson_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.File}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoCyan}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="DROP JSON FILE" FontWeight="Bold"/>
+                                                <TextBlock Text="Save the scan results as a machine-readable .json file"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskOpenBackupFolder_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Folder}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoYellow}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="OPEN BACKUP FOLDER" FontWeight="Bold"/>
+                                                <TextBlock Text="Open the backup destination in File Explorer"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskOutlookSignatures_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Envelope}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoOrange}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="BACK UP OUTLOOK" FontWeight="Bold"/>
+                                                <TextBlock Text="Copy signatures + any .pst/.ost data files to the backup folder"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskStickyNotes_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Note}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoPurple}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="BACK UP STICKY NOTES" FontWeight="Bold"
+                                                           TextWrapping="Wrap"/>
+                                                <TextBlock Text="Copy the Sticky Notes database (plum.sqlite)"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskWifiProfiles_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Wifi}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoGreen}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="EXPORT WI-FI PROFILES" FontWeight="Bold"
+                                                           TextWrapping="Wrap"/>
+                                                <TextBlock Text="Save wireless profiles + keys into a password-protected vault (admin for keys)"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskMappedDrives_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Server}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoTeal}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="SAVE MAPPED DRIVES" FontWeight="Bold"/>
+                                                <TextBlock Text="List network drives + write a reconnect .bat script"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskOneDriveSync_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Cloud}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoBlue}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="FORCE ONEDRIVE SYNC" FontWeight="Bold"/>
+                                                <TextBlock Text="Sync now and turn on Known Folder Move for user folders"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskZipAndCopy_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Box}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoOrange}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="ZIP &amp; COPY BACKUP" FontWeight="Bold"/>
+                                                <TextBlock Text="Zip the backup folder and copy it to an external/network drive"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="TaskAutopilot_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.File}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoRed}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="INSERT AUTOPILOT JSON" FontWeight="Bold"
+                                                           TextWrapping="Wrap"/>
+                                                <TextBlock Text="Drop a config into C:\Windows\Provisioning\Autopilot"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </UniformGrid>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Activity log (shares the same output cards) -->
+                    <Border Grid.Column="2" Background="{StaticResource Panel}"
+                            BorderBrush="{StaticResource FgDim}" BorderThickness="1">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="// ACTIVITY"
+                                       Foreground="{StaticResource FgDim}" Margin="14,12,0,6"/>
+                            <ScrollViewer x:Name="OutputScrollBackup" VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled" Margin="12,0,8,12">
+                                <ItemsControl x:Name="OutputListBackup"
+                                              ItemTemplate="{StaticResource OutputCardTemplate}"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ============ RESTORE VIEW ============ -->
+                <Grid x:Name="RestoreView" Visibility="Collapsed" AllowDrop="True"
+                      DragOver="Restore_DragOver" Drop="Restore_Drop">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="320"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Restore tiles -->
+                    <Border Grid.Column="0" Background="{StaticResource Panel}"
+                            BorderBrush="{StaticResource FgDim}" BorderThickness="1">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top"
+                                       Text="// RESTORE TO THIS PC  (load a backup folder or .zip — or drop it here)"
+                                       Foreground="{StaticResource FgDim}" Margin="14,12,10,6"
+                                       TextWrapping="Wrap"/>
+                            <Grid DockPanel.Dock="Top" Margin="8,2,8,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Style="{StaticResource RetroButton}" Padding="10,10"
+                                        Click="RestoreLoadFolder_Click" Content="[ LOAD BACKUP FOLDER ]"/>
+                                <Button Grid.Column="2" Style="{StaticResource RetroButton}" Padding="10,10"
+                                        Click="RestoreLoadZip_Click" Content="[ LOAD BACKUP .ZIP ]"/>
+                            </Grid>
+                            <TextBlock x:Name="RestoreSource" DockPanel.Dock="Top" Text="&gt; no backup loaded"
+                                       Foreground="{StaticResource FgDim}" FontSize="11" Margin="14,2,10,6"
+                                       TextTrimming="CharacterEllipsis"/>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <UniformGrid Columns="2" Margin="8,4,8,10">
+                                    <Button Style="{StaticResource TaskTile}" Click="RestoreWifi_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Wifi}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoGreen}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="IMPORT WI-FI PROFILES" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Unlock the vault and add the saved wireless networks to this PC"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="RestoreDrives_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Server}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoTeal}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="RECONNECT MAPPED DRIVES" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Re-map the network drives from the old PC"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="RestoreOutlook_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Envelope}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoOrange}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="RESTORE OUTLOOK" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Put signatures back and copy .pst files to Documents\Outlook Files"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="RestoreSticky_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Note}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoPurple}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="RESTORE STICKY NOTES" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Replace this PC's notes database with the backed-up one"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="RestoreBookmarks_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Star}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoPink}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="IMPORT BOOKMARKS" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Show the bookmarks.html files and how to import them in each browser"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="RestoreChecklist_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Box}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoOrange}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="REINSTALL CHECKLIST" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Old PC's apps vs this PC — tick off each one as you install it"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="RestoreCleanup_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Lock}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoRed}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="CLEAN UP SECRETS" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Delete the Wi-Fi / BitLocker secrets vault once everything is restored"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="RestoreOpenFolder_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Folder}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoYellow}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="OPEN BACKUP FOLDER" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Open the loaded backup in File Explorer"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                </UniformGrid>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Activity log (shares the same output cards) -->
+                    <Border Grid.Column="2" Background="{StaticResource Panel}"
+                            BorderBrush="{StaticResource FgDim}" BorderThickness="1">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="// ACTIVITY"
+                                       Foreground="{StaticResource FgDim}" Margin="14,12,0,6"/>
+                            <ScrollViewer x:Name="OutputScrollRestore" VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled" Margin="12,0,8,12">
+                                <ItemsControl x:Name="OutputListRestore"
+                                              ItemTemplate="{StaticResource OutputCardTemplate}"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ============ REPORT VIEW ============ -->
+                <Grid x:Name="ReportView" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="300"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Retro terminal report preview -->
+                    <Border Grid.Column="0" Background="#080808"
+                            BorderBrush="{StaticResource FgDim}" BorderThickness="1">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="// REPORT PREVIEW"
+                                       Foreground="{StaticResource FgDim}" Margin="14,12,0,6"/>
+                            <ScrollViewer Style="{StaticResource TerminalScrollViewer}"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Auto" Margin="12,0,8,12">
+                                <TextBox x:Name="ReportPreview" IsReadOnly="True" IsTabStop="False"
+                                         Background="Transparent" BorderThickness="0"
+                                         Foreground="#5AD668" SelectionBrush="#1E7A3C"
+                                         FontFamily="Cascadia Mono, Consolas, Courier New"
+                                         FontSize="13" TextWrapping="NoWrap" Padding="6,2"
+                                         VerticalScrollBarVisibility="Disabled"
+                                         HorizontalScrollBarVisibility="Disabled"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- Report actions -->
+                    <Border Grid.Column="2" Background="{StaticResource Panel}"
+                            BorderBrush="{StaticResource FgDim}" BorderThickness="1">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="// REPORT ACTIONS"
+                                       Foreground="{StaticResource FgDim}" Margin="14,12,0,6"/>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="8,4,8,10">
+                                    <Button Style="{StaticResource TaskTile}" Click="ReportHtml_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Globe}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoCyan}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="GENERATE HTML" FontWeight="Bold"/>
+                                                <TextBlock Text="Write the styled HTML report and open it in the browser"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="ReportText_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.File}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoGreen}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="SAVE AS TEXT" FontWeight="Bold"/>
+                                                <TextBlock Text="Save this preview as a plain-text .txt report"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="ReportCopy_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Note}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoPink}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="COPY TO CLIPBOARD" FontWeight="Bold"/>
+                                                <TextBlock Text="Copy the report summary for pasting into a ticket"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource TaskTile}" Click="ReportOpenFolder_Click">
+                                        <DockPanel>
+                                            <Path DockPanel.Dock="Left" Data="{x:Static ui:RetroIcons.Folder}"
+                                                  Style="{StaticResource TileIcon}" Fill="{StaticResource IcoYellow}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="OPEN REPORT FOLDER" FontWeight="Bold"/>
+                                                <TextBlock Text="Open the destination folder in File Explorer"
+                                                           FontSize="11" Foreground="{StaticResource FgDim}"
+                                                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Button>
+
+                                    <Border Height="1" Background="{StaticResource FgDim}" Margin="4,10"/>
+                                    <TextBlock x:Name="ReportStatus" Foreground="{StaticResource FgDim}"
+                                               Margin="4,2" TextWrapping="Wrap"
+                                               Text="&gt; run a scan, then choose an action"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- Actions -->
+            <Grid Grid.Row="3" Margin="16,4,16,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="RunBtn" Grid.Column="0" Content="[ RUN SCAN ]"
+                        Style="{StaticResource RetroButton}" Click="RunScan_Click"/>
+                <Button x:Name="BackupBtn" Grid.Column="2" Content="[ BACKUP ]"
+                        Style="{StaticResource RetroButton}" Click="Backup_Click"/>
+                <Button x:Name="RestoreBtn" Grid.Column="4" Content="[ RESTORE ]"
+                        Style="{StaticResource RetroButton}" Click="Restore_Click"/>
+                <Button x:Name="ReportBtn" Grid.Column="6" Content="[ GENERATE REPORT ]"
+                        Style="{StaticResource RetroButton}" Click="GenerateReport_Click" IsEnabled="False"/>
+            </Grid>
+
+            <!-- Status bar -->
+            <Border Grid.Row="4" Background="{StaticResource Bar}" Padding="16,7">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="StatusText" Grid.Column="0" Foreground="{StaticResource FgDim}"
+                               VerticalAlignment="Center" Text="status: STARTING"/>
+
+                    <!-- Update + battery indicators -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Windows update: blue sync arrows + status badge (green check = clear,
+                             amber ! = update/reboot pending) -->
+                        <Grid x:Name="UpdateGroup" Width="21" Height="20"
+                              VerticalAlignment="Center" Margin="0,0,16,0">
+                            <Path x:Name="UpdateIcon" Data="{x:Static ui:RetroIcons.UpdateSync}"
+                                  Fill="#2A8CEA" Stretch="Uniform" Margin="0,0,2,2"
+                                  RenderOptions.EdgeMode="Aliased"/>
+                            <Grid Width="12" Height="12" HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom">
+                                <Ellipse x:Name="BadgeCircle" Fill="{StaticResource Accent}"
+                                         Stroke="{StaticResource Bar}" StrokeThickness="1.5"/>
+                                <Path x:Name="BadgeSymbol" Data="{x:Static ui:RetroIcons.Check}"
+                                      Fill="White" Width="6.5" Height="6.5" Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      RenderOptions.EdgeMode="Aliased"/>
+                            </Grid>
+                        </Grid>
+                        <Path x:Name="HazardIcon" Data="{x:Static ui:RetroIcons.Hazard}"
+                              Fill="#F2C94C" Width="15" Height="15" Stretch="Uniform"
+                              Margin="0,0,9,0" Visibility="Collapsed"
+                              RenderOptions.EdgeMode="Aliased"
+                              ToolTip="Running on battery — not plugged into a charger"/>
+                        <Border BorderBrush="{StaticResource Fg}" BorderThickness="1.4"
+                                Width="30" Height="14" Padding="1.6" VerticalAlignment="Center"
+                                SnapsToDevicePixels="True">
+                            <Rectangle x:Name="BatteryFill" HorizontalAlignment="Left" Width="24"
+                                       Fill="{StaticResource Accent}"/>
+                        </Border>
+                        <Rectangle Width="2.5" Height="6" Fill="{StaticResource Fg}"
+                                   Margin="1,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="BatteryText" Margin="9,0,0,0"
+                                   Foreground="{StaticResource FgDim}" VerticalAlignment="Center"
+                                   Text="--"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

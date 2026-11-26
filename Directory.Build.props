@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!--
+      Lets the net*-windows projects RESTORE and BUILD on macOS/Linux by pulling the
+      Windows reference packs. This is only for compile-checking off-Windows.
+
+      IMPORTANT: the tool still only RUNS on Windows. The registry reads, browser
+      AppData paths, and OneDrive process/folder checks throw PlatformNotSupportedException
+      (or simply find nothing) on macOS/Linux. Use a Windows VM or a real Windows machine
+      to actually run it.
+    -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>
