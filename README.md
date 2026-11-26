@@ -1,6 +1,6 @@
 # BreakFix Toolkit
 
-<img width="974" height="701" alt="image" src="https://github.com/user-attachments/assets/a2de3ac2-3127-4947-b4a1-860d76ff2304" />
+<img width="967" height="693" alt="image" src="https://github.com/user-attachments/assets/3da8a5e3-0e4f-4536-87b0-ea7dbb301eb1" />
 
 A portable, **drop-and-run** pre-wipe checker for Windows technicians. You remote
 onto a machine, run one EXE, and get back:
